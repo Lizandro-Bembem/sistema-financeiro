@@ -286,11 +286,6 @@
             .barra{left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:none}
             /* Aviso centralizado logo acima da barra inferior, em fonte maior para ler no celular */
             .toast{left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;text-align:center;font-size:.92rem;font-weight:500;line-height:1.35;padding:12px 16px}
-            /* "+" da barra inferior: adiciona na seção atual (mesma ação do botão do cabeçalho) */
-            .bi-add .bi-ic{width:44px;height:44px;margin-top:-6px;border-radius:50%;background:var(--m800);color:#fff;box-shadow:0 4px 12px rgba(93,64,55,.35)}
-            .bi-add .bi-ic::before{content:none}
-            .bi-add:disabled{opacity:.4}
-            .bi-add:disabled .bi-ic{box-shadow:none}
             #login h1{font-size:1.65rem}
         }
         /* iPhone: a barra de status fica por cima do app (black-translucent). O conteúdo desce além da área
@@ -330,6 +325,15 @@
         .menu:not([hidden]){animation:surge .16s ease-out;transform-origin:top right}
         .user-btn:active,.nbtn:active,.ib:active,.tb-btn:active,.glass:active,.lk:active{transform:scale(.96)}
         .menu button:active{background:var(--m200)}
+        /* Toque: todo botão escurece de leve ao ser pressionado (filtro não interfere nos transforms já usados) */
+        button{-webkit-tap-highlight-color:transparent}
+        button:not(:disabled):active{filter:brightness(.93)}
+        .pw-btn:active{transform:translateY(-50%) scale(.94)}
+        .kpi,.cc{transition:transform .12s}
+        .kpi:active,.cc:active{transform:scale(.985)}
+        /* Título do cabeçalho entra junto com a nova seção */
+        @keyframes titulo{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+        .tb-tit.troca>*{animation:titulo .2s ease-out}
         .ib,.lk,.tb-btn,.glass,.menu button{transition:background-color .15s,transform .12s}
         dialog,dialog::backdrop{transition:opacity .2s ease,transform .22s ease,overlay .22s allow-discrete,display .22s allow-discrete}
         dialog{opacity:0;transform:translateY(10px) scale(.98)}
@@ -675,8 +679,7 @@
     <div class="div"></div>
     <button class="nbtn" id="btnInstalarApp" hidden title="Instalar no celular">${ic('instalar')}<span class="tx">Instalar no celular</span></button>
 `;
-        const bi=k=>`<button class="bi" data-tab="${k}"><span class="bi-ic" aria-hidden="true">${ic(k)}</span><span>${TABS[k].nav.replace(/ fixas$/,'')}</span></button>`;
-        $('#bnav').innerHTML=['renda','entradas','dividas'].map(bi).join('')+`<button class="bi bi-add" id="bnAdd" aria-label="Adicionar"><span class="bi-ic" aria-hidden="true">${ic('mais2')}</span></button>`+['contas','gastos','cartoes'].map(bi).join('')+`<button class="bi" id="btnMais" aria-label="Mais opções"><span class="bi-ic" aria-hidden="true">${ic('mais')}</span><span>Mais</span></button>`;
+        $('#bnav').innerHTML=['renda','entradas','dividas','contas','gastos','cartoes'].map(k=>`<button class="bi" data-tab="${k}"><span class="bi-ic" aria-hidden="true">${ic(k)}</span><span>${TABS[k].nav.replace(/ fixas$/,'')}</span></button>`).join('')+`<button class="bi" id="btnMais" aria-label="Mais opções"><span class="bi-ic" aria-hidden="true">${ic('mais')}</span><span>Mais</span></button>`;
         $('#btnNovoUsuarioLogin').innerHTML=ic('mais2','ic')+' Adicionar novo usuário';
         $('#btnRestaurarLogin').innerHTML=ic('restaurar')+' Restaurar backup';
         $('#btnInstalarLogin').innerHTML=ic('instalar')+' Instalar aplicativo no celular';
@@ -685,9 +688,11 @@
     function switchTab(id,{voltando=false}={}){
         /* Cada troca de seção entra no histórico: o "voltar" do sistema (gesto de borda do Android,
            botão voltar) volta à seção anterior em vez de fechar o aplicativo */
+        const ordem=Object.keys(TABS),lado=id===currentTab?'':ordem.indexOf(id)>ordem.indexOf(currentTab)?'vem-dir':'vem-esq';
         if(id!==currentTab){if(!voltando&&document.body.classList.contains('auth'))history.pushState({tab:id},'');previousTab=currentTab;currentTab=id}
         /* limpa o deslocamento de um gesto interrompido (ex.: o sistema tomou o toque e não mandou touchcancel) */
         $$('.tab').forEach(e=>{e.hidden=true;e.classList.remove('vem-dir','vem-esq');e.style.transform=e.style.transition=''});$('#tab-'+id).hidden=false;
+        if(lado){$('#tab-'+id).classList.add(lado);const tt=$('.tb-tit');tt.classList.remove('troca');void tt.offsetWidth;tt.classList.add('troca')}
         $$('button[data-tab]').forEach(b=>{const on=b.dataset.tab===id;b.classList.toggle('ativo',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
         const c=TABS[id];$('#tbTitulo').textContent=c.t;
         const d=new Date(),dia=`${d.toLocaleDateString('pt-BR',{weekday:'long'})}, ${d.getDate()}`,mes=`de ${d.toLocaleDateString('pt-BR',{month:'long'})}`;
@@ -695,7 +700,6 @@
         $('#tbSub').innerHTML=(c.s?`<span class="tb-desc">${esc(c.s)} · </span>`:'')+`<span class="tb-dia">${esc(dia)}</span> <span class="tb-mes">${esc(mes)}</span><span class="tb-ano"> de ${d.getFullYear()}</span>`;
         document.body.dataset.tab=id;
         const add=$('#btnAdd');add.hidden=!c.add;if(c.add)add.textContent=c.add[0];
-        const bnAdd=$('#bnAdd');if(bnAdd){bnAdd.disabled=!c.add;bnAdd.setAttribute('aria-label',c.add?c.add[0].replace(/^\+\s*/,''):'Nada para adicionar nesta seção')}
         $('#ddXls').hidden=$('#ddPdf').hidden=!c.ex;
         $$('.menu [data-geral]').forEach(b=>b.hidden=!!c.solo);
         $('#btnVoltar').hidden=id==='renda';
@@ -1408,7 +1412,7 @@
             if(eixo!=='x'||Math.abs(dx)<Math.min(50,innerWidth*.15)){fim();return}
             g=null;const alvo=vizinha(dx);
             if(!alvo){arrasta(tab,0,true);return}
-            arrasta(tab,0);switchTab(alvo);$('#tab-'+alvo).classList.add(dx<0?'vem-dir':'vem-esq');
+            arrasta(tab,0);switchTab(alvo);
         },{passive:true});
     })();
     /* O app mesmo leva cada seção ao topo; a restauração automática do navegador disputava com isso ao voltar */
@@ -1437,7 +1441,7 @@
         $('#btnRestaurarBackup').onclick=()=>{$('#sidebar').classList.remove('aberta');$('#fileBackup').click()};
         $('#btnRestaurarLogin').onclick=()=>$('#fileBackup').click();
         $('#fileBackup').onchange=e=>{const f=e.target.files[0];e.target.value='';lerBackup(f)};
-        $('#btnAdd').onclick=$('#bnAdd').onclick=()=>{const a=TABS[currentTab].add;if(a)abrir(a[1])};
+        $('#btnAdd').onclick=()=>{const a=TABS[currentTab].add;if(a)abrir(a[1])};
         $('#btnVoltar').onclick=()=>switchTab(previousTab===currentTab?'renda':previousTab);
         $('#menuToggle').onclick=()=>$('#sidebar').classList.toggle('aberta');
         $('#btnMais').onclick=()=>$('#sidebar').classList.toggle('aberta');
