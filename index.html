@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <title>Sistema Financeiro - Família Bembem</title>
     <meta name="description" content="Organização das finanças da família. Funciona offline e pode ser instalado no celular.">
     <link rel="manifest" href="manifest.json">
@@ -19,6 +19,7 @@
     <style>
         :root{--m50:#fdfbf7;--m100:#f4ede2;--m200:#e6d5c3;--m300:#c9ad94;--m500:#8d6e63;--m600:#795548;--m700:#6d4c41;--m800:#5d4037;--m900:#3e2723;--g:#047857;--r:#be123c;--a:#b45309;--raio:10px}
         *{box-sizing:border-box;margin:0}
+        html{touch-action:manipulation;-webkit-text-size-adjust:100%}
         body{font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--m50);color:var(--m900);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
         [hidden]{display:none!important}
         button{font:inherit;cursor:pointer}
@@ -175,6 +176,11 @@
         /* ---- Toast / Instalação / Nav inferior ---- */
         .toast{position:fixed;right:18px;bottom:18px;background:var(--m900);color:#fff;padding:10px 16px;border-radius:12px;font-size:.82rem;box-shadow:0 6px 16px rgba(0,0,0,.2);transform:translateY(12px);opacity:0;pointer-events:none;transition:.2s;z-index:120}
         .toast.show{transform:none;opacity:1}
+        .confirma{position:fixed;inset:0;z-index:130;margin:auto;width:min(260px,78vw);height:fit-content;display:flex;flex-direction:column;align-items:center;gap:12px;padding:26px 20px 22px;background:#fff;border:1px solid var(--m200);border-radius:22px;box-shadow:0 18px 44px rgba(62,39,35,.25);text-align:center;font-size:1.1rem;color:var(--m900);pointer-events:none;opacity:0;visibility:hidden;transform:scale(.88);transition:opacity .2s,transform .3s cubic-bezier(.2,1.4,.4,1),visibility .2s}
+        .confirma.on{opacity:1;visibility:visible;transform:none}
+        .confirma-ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#d1fae5;color:var(--g)}
+        .confirma-ic svg{width:34px;height:34px}
+        .confirma.on path{stroke-dasharray:24;animation:risca .4s .12s ease-out both}
         .barra{position:fixed;right:18px;bottom:18px;z-index:70;background:#fff;border:1px solid var(--m200);border-radius:14px;box-shadow:0 10px 28px rgba(62,39,35,.25);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;max-width:360px}
         .barra .inf{display:flex;align-items:center;gap:10px;min-width:0}
         .barra img{width:38px;height:38px;border-radius:9px}
@@ -193,14 +199,16 @@
             .sidebar.aberta{transform:none;visibility:visible;box-shadow:0 0 0 100vmax rgba(62,39,35,.35)}
             body.menu-recolhido .tx{display:revert}
             #menuToggle{display:block}#colapsar{display:none}
-            .main{overflow:visible;padding:12px 12px calc(88px + env(safe-area-inset-bottom));padding-top:max(12px,env(safe-area-inset-top))}
+            .main{overflow:visible;padding:8px 12px calc(88px + env(safe-area-inset-bottom));padding-top:max(8px,env(safe-area-inset-top))}
             .tab{gap:14px}
 
             /* Cabeçalho compacto e claro: contexto + título e notificações; ação principal logo abaixo */
-            .topbar{background:#fff;color:var(--m900);border:1px solid var(--m200);border-radius:18px;box-shadow:0 1px 3px rgba(62,39,35,.06);padding:10px 12px;gap:8px;margin-bottom:14px}
+            .topbar{background:#fff;color:var(--m900);border:1px solid var(--m200);border-radius:18px;box-shadow:0 1px 3px rgba(62,39,35,.06);padding:8px 10px;gap:8px;margin-bottom:10px}
             .tb-tit{flex:1;min-width:0;display:flex;flex-direction:column-reverse}
             .tb-tit h1{font-size:1.15rem;line-height:1.25;color:var(--m900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-            .tb-tit p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.66rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--m500);opacity:1}
+            .tb-tit p{font-size:.68rem;line-height:1.3;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--m500);opacity:1}
+            .tb-desc{display:none}
+            .tb-dia,.tb-mes{display:block}
             .topbar .tb-btn{background:var(--m100);border-color:var(--m200);color:var(--m800);min-width:42px;min-height:42px;border-radius:12px}
             .topbar .tb-btn:hover{background:var(--m200)}
             .actions{display:contents}
@@ -256,13 +264,27 @@
             .dact .btn{flex:1;min-height:46px;font-size:.88rem}
 
             .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--m200);box-shadow:0 -2px 12px rgba(62,39,35,.08);padding:4px 2px env(safe-area-inset-bottom)}
-            .bi{min-width:0;min-height:56px;justify-content:center}
-            .bi .ic{width:40px;height:28px;padding:3px 9px;border-radius:99px;transition:background-color .2s,transform .15s}
-            .bi.ativo .ic{background:var(--m100)}
-            .bi:active .ic{transform:scale(.9)}
+            .bi{min-width:0;min-height:56px;justify-content:center;border-radius:12px;transition:color .2s}
+            .bi:focus-visible{outline:2px solid var(--m800);outline-offset:-3px}
+            .bi-ic{position:relative;display:grid;place-items:center;width:40px;height:28px;transition:transform .15s}
+            .bi-ic::before{content:"";position:absolute;inset:0;border-radius:99px;background:var(--m100);opacity:0;transform:scaleX(.3);transition:transform .3s cubic-bezier(.2,1.3,.4,1),opacity .2s}
+            .bi.ativo .bi-ic::before{opacity:1;transform:none}
+            .bi .bi-ic .ic{position:relative;width:22px;height:22px}
+            .bi:active .bi-ic{transform:scale(.88)}
+            /* Cada seção tem seu próprio movimento ao ser selecionada */
+            .bi.ativo[data-tab="renda"] .ic{animation:icGira .5s ease-out}
+            .bi.ativo[data-tab="entradas"] .ic{animation:icSobe .45s ease-out}
+            .bi.ativo[data-tab="dividas"] .ic{animation:icBalanca .5s ease-out}
+            .bi.ativo[data-tab="contas"] .ic{animation:icPula .45s ease-out}
+            .bi.ativo[data-tab="gastos"] .ic{animation:icAnda .5s ease-out}
+            .bi.ativo[data-tab="cartoes"] .ic{animation:icInclina .45s ease-out}
             .barra{left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:none}
             .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
             #login h1{font-size:1.65rem}
+        }
+        @media(max-width:420px){
+            #btnVoltar{font-size:0}
+            #btnVoltar::before{content:"←";font-size:1.05rem}
         }
         @media(max-width:359px){
             .kpis{grid-template-columns:1fr}
@@ -271,6 +293,13 @@
 
         /* ---- Animações (curtas; desligadas com prefers-reduced-motion) ---- */
         @keyframes sobe{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+        @keyframes risca{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+        @keyframes icGira{from{transform:perspective(60px) rotateY(0)}to{transform:perspective(60px) rotateY(360deg)}}
+        @keyframes icSobe{40%{transform:translate(3px,-4px)}}
+        @keyframes icBalanca{25%{transform:rotate(-12deg)}60%{transform:rotate(9deg)}}
+        @keyframes icPula{40%{transform:translateY(-5px) scaleY(1.06)}70%{transform:translateY(1px) scaleY(.96)}}
+        @keyframes icAnda{40%{transform:translateX(5px) rotate(-6deg)}70%{transform:translateX(-2px)}}
+        @keyframes icInclina{40%{transform:rotate(-10deg) scale(1.12)}}
         @keyframes surge{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
         .tab:not([hidden])>*{animation:sobe .28s ease-out both}
         .tab:not([hidden])>:nth-child(2){animation-delay:.04s}
@@ -325,7 +354,7 @@
         <header class="topbar">
             <button class="tb-btn" id="menuToggle" aria-label="Abrir menu">☰</button>
             <button class="tb-btn" id="colapsar" aria-label="Recolher/expandir menu"><span></span><span></span><span></span></button>
-            <button class="tb-btn" id="btnVoltar" hidden>← Voltar</button>
+            <button class="tb-btn" id="btnVoltar" aria-label="Voltar" hidden>← Voltar</button>
             <div class="tb-tit"><h1 id="tbTitulo"></h1><p id="tbSub"></p></div>
             <div class="actions">
                 <button class="btn prim" id="btnAdd" hidden></button>
@@ -410,7 +439,7 @@
     <label>Tipo<div class="seg"><button type="button" id="tpProduto" data-tp="Produto" class="on">Produto</button><button type="button" id="tpServico" data-tp="Serviço">Serviço</button></div></label>
     <div id="pgDiv" class="grid2"></div>
     <label><span id="divValorLbl">Valor (R$)</span><input class="money" inputmode="decimal" autocomplete="off" placeholder="R$ 0,00" id="divValor" required></label>
-    <label>Data em que começou<input type="date" id="divData" required></label>
+    <label><span id="divDataLbl">Data em que começou</span><input type="date" id="divData" required></label>
     <div class="prev" id="divPrev" hidden></div>
     <div class="dact"><button type="button" class="btn lt" data-close>Cancelar</button><button class="btn prim" id="divSalvarBtn">Salvar</button></div></form></dialog>
 
@@ -450,6 +479,7 @@
     <div class="dact"><button class="btn lt" data-close>Fechar</button><button class="btn prim" id="btnInstalarAgora" hidden>Instalar agora</button></div></div></dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="confirma" id="confirma" role="status" aria-live="polite"><span class="confirma-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><b id="confirmaTxt"></b></div>
 <input type="file" id="fileBackup" accept=".json,application/json" hidden>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
@@ -584,6 +614,12 @@
     const L=k=>db[k][db.currentUser]||[];
     function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Não foi possível salvar os dados neste navegador.')}}
     function toast(m,ms=3000){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms)}
+    /* Confirmação grande no centro da tela; não bloqueia toques (pointer-events:none) */
+    function sucesso(m,ms=2000){
+        const c=$('#confirma');$('#confirmaTxt').textContent=m;
+        c.classList.remove('on');void c.offsetWidth;c.classList.add('on');
+        clearTimeout(sucesso.t);sucesso.t=setTimeout(()=>c.classList.remove('on'),ms);
+    }
     function confirmar(titulo,msg,sim='Sim, remover'){return new Promise(res=>{
         const d=$('#dlgConfirm');$('#cfTitulo').textContent=titulo;$('#cfMsg').textContent=msg;$('#cfSim').textContent=sim;let r=false;
         $('#cfSim').onclick=()=>{r=true;d.close()};$('#cfNao').onclick=()=>d.close();
@@ -616,7 +652,7 @@
     <div class="div"></div>
     <button class="nbtn" id="btnInstalarApp" hidden title="Instalar no celular">${ic('instalar')}<span class="tx">Instalar no celular</span></button>
 `;
-        $('#bnav').innerHTML=['renda','entradas','dividas','contas','gastos','cartoes'].map(k=>`<button class="bi" data-tab="${k}">${ic(k)}<span>${TABS[k].nav.replace(/ fixas$/,'')}</span></button>`).join('')+`<button class="bi" id="btnMais">${ic('mais')}<span>Mais</span></button>`;
+        $('#bnav').innerHTML=['renda','entradas','dividas','contas','gastos','cartoes'].map(k=>`<button class="bi" data-tab="${k}"><span class="bi-ic" aria-hidden="true">${ic(k)}</span><span>${TABS[k].nav.replace(/ fixas$/,'')}</span></button>`).join('')+`<button class="bi" id="btnMais" aria-label="Mais opções"><span class="bi-ic" aria-hidden="true">${ic('mais')}</span><span>Mais</span></button>`;
         $('#btnNovoUsuarioLogin').innerHTML=ic('mais2','ic')+' Adicionar novo usuário';
         $('#btnRestaurarLogin').innerHTML=ic('restaurar')+' Restaurar backup';
         $('#btnInstalarLogin').innerHTML=ic('instalar')+' Instalar aplicativo no celular';
@@ -625,9 +661,11 @@
     function switchTab(id){
         if(id!==currentTab){previousTab=currentTab;currentTab=id}
         $$('.tab').forEach(e=>e.hidden=true);$('#tab-'+id).hidden=false;
-        $$('[data-tab]').forEach(b=>b.classList.toggle('ativo',b.dataset.tab===id));
+        $$('[data-tab]').forEach(b=>{const on=b.dataset.tab===id;b.classList.toggle('ativo',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
         const c=TABS[id];$('#tbTitulo').textContent=c.t;
-        $('#tbSub').textContent=(c.s?c.s+' · ':'')+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+        const d=new Date(),dia=`${d.toLocaleDateString('pt-BR',{weekday:'long'})}, ${d.getDate()}`,mes=`de ${d.toLocaleDateString('pt-BR',{month:'long'})} de ${d.getFullYear()}`;
+        /* No celular a data fica em duas linhas (dia / mês e ano) para não ser cortada */
+        $('#tbSub').innerHTML=(c.s?`<span class="tb-desc">${esc(c.s)} · </span>`:'')+`<span class="tb-dia">${esc(dia)}</span> <span class="tb-mes">${esc(mes)}</span>`;
         const add=$('#btnAdd');add.hidden=!c.add;if(c.add)add.textContent=c.add[0];
         $('#ddXls').hidden=$('#ddPdf').hidden=!c.ex;
         $$('.menu [data-geral]').forEach(b=>b.hidden=!!c.solo);
@@ -896,7 +934,12 @@
         travarTipoCartao($('#'+p+'CartaoSel'),$('#'+p+'TipoCartao'));
         const pode=!(f==='Pix'||(cart&&$('#'+p+'TipoCartao').value==='Débito')),s=$('#'+p+'Parcelado');
         if(!pode)s.value='Não';s.disabled=!pode;const sim=s.value==='Sim';$('#'+p+'QtdBox').hidden=!sim;
-        if(p==='div'){$('#divValorLbl').textContent=sim?'Valor de cada parcela (R$)':'Valor (R$)';previewDiv()}
+        if(p==='div'){
+            /* Compra no débito não é parcelada: some com o parcelamento e a data vira "Dia da compra" */
+            const deb=cart&&$('#divTipoCartao').value==='Débito';
+            s.closest('label').hidden=deb;$('#divDataLbl').textContent=deb?'Dia da compra':'Data em que começou';
+            $('#divValorLbl').textContent=sim?'Valor de cada parcela (R$)':'Valor (R$)';previewDiv();
+        }
         else $('#gastoValorLbl').textContent=sim?'Valor total (R$)':'Valor total à vista (R$)';
     }
     /* ===== Limite do cartão (só compras no CRÉDITO usam limite) =====
@@ -1114,9 +1157,9 @@
         o.vencimento=calcVenc(o.data,parcelado,vezes);
         if(ed){
             const antes=ed.valor;Object.assign(ed,o);save();$('#dlgDivida').close();refresh();
-            log(`Editou dívida fixa: ${o.titulo} (${antes!==o.valor?BRL(antes)+' → ':''}${BRL(o.valor)})`);toast('Dívida atualizada.');return;
+            log(`Editou dívida fixa: ${o.titulo} (${antes!==o.valor?BRL(antes)+' → ':''}${BRL(o.valor)})`);sucesso('Dívida atualizada');return;
         }
-        L('dividas').push(o);save();$('#dlgDivida').close();refresh();log(`Adicionou dívida fixa: ${o.titulo} (${BRL(o.valor)})`);toast('Dívida salva.');
+        L('dividas').push(o);save();$('#dlgDivida').close();refresh();log(`Adicionou dívida fixa: ${o.titulo} (${BRL(o.valor)})`);sucesso('Dívida adicionada');
     };
     $('#fGasto').onsubmit=e=>{
         e.preventDefault();const forma=formaTexto('gasto');if(forma===null)return;
@@ -1279,6 +1322,28 @@
     });
     document.addEventListener('change',e=>{const m=e.target.id.match(/^(div|gasto)(Forma|TipoCartao|Parcelado|CartaoSel)$/);if(m)ajusta(m[1])});
     document.addEventListener('input',e=>{if(e.target.id==='divQtd'||e.target.id==='divData')previewDiv()});
+
+    /* Celular: deslizar na horizontal troca de seção, na ordem da barra inferior.
+       Ignora campos, menus, modais, arrastos verticais e as bordas (gesto de voltar do sistema). */
+    (()=>{
+        const cel=matchMedia('(max-width:860px)');let ini=null;
+        const rolaX=el=>{for(;el&&el!==document.body;el=el.parentElement){const o=getComputedStyle(el).overflowX;if((o==='auto'||o==='scroll')&&el.scrollWidth>el.clientWidth)return true}return false};
+        $('.main').addEventListener('touchstart',e=>{
+            const t=e.touches[0];ini=null;
+            if(e.touches.length!==1||!cel.matches||!document.body.classList.contains('auth')||$('dialog[open]')||$('#sidebar').classList.contains('aberta'))return;
+            if(t.clientX<24||t.clientX>innerWidth-24||e.target.closest('input,select,textarea,[contenteditable],.menu')||rolaX(e.target))return;
+            ini={x:t.clientX,y:t.clientY,t:Date.now()};
+        },{passive:true});
+        $('.main').addEventListener('touchcancel',()=>{ini=null},{passive:true});
+        $('.main').addEventListener('touchend',e=>{
+            if(!ini)return;const t=e.changedTouches[0],dx=t.clientX-ini.x,dy=t.clientY-ini.y,dt=Date.now()-ini.t;ini=null;
+            if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8||dt>700)return;
+            const ordem=[...$$('#bnav [data-tab]')].map(b=>b.dataset.tab),i=ordem.indexOf(currentTab);if(i<0)return;
+            const alvo=ordem[i+(dx<0?1:-1)];if(alvo)switchTab(alvo);
+        },{passive:true});
+    })();
+    /* Sem zoom por pinça (pedido do usuário): o Safari do iPhone ignora user-scalable=no, então bloqueia o gesto aqui */
+    document.addEventListener('gesturestart',e=>e.preventDefault());
 
     /* Outra aba/janela salvou: recarrega os dados, senão o próximo save() desta aba apagaria as mudanças da outra */
     addEventListener('storage',e=>{
