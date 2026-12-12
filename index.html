@@ -268,7 +268,7 @@
             dialog input,dialog select{font-size:16px;min-height:44px}
             .dact .btn{flex:1;min-height:46px;font-size:.88rem}
 
-            .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--m200);box-shadow:0 -2px 12px rgba(62,39,35,.08);padding:4px 2px env(safe-area-inset-bottom)}
+            .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,.97);border-top:1px solid var(--m200);box-shadow:0 -2px 12px rgba(62,39,35,.08);padding:4px 2px env(safe-area-inset-bottom)}
             .bi{min-width:0;min-height:56px;justify-content:center;border-radius:12px;transition:color .2s}
             .bi:focus-visible{outline:2px solid var(--m800);outline-offset:-3px}
             .bi-ic{position:relative;display:grid;place-items:center;width:40px;height:28px;transition:transform .15s}
@@ -284,7 +284,13 @@
             .bi.ativo[data-tab="gastos"] .ic{animation:icAnda .5s ease-out}
             .bi.ativo[data-tab="cartoes"] .ic{animation:icInclina .45s ease-out}
             .barra{left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:none}
-            .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+            /* Aviso centralizado logo acima da barra inferior, em fonte maior para ler no celular */
+            .toast{left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;text-align:center;font-size:.92rem;font-weight:500;line-height:1.35;padding:12px 16px}
+            /* "+" da barra inferior: adiciona na seção atual (mesma ação do botão do cabeçalho) */
+            .bi-add .bi-ic{width:44px;height:44px;margin-top:-6px;border-radius:50%;background:var(--m800);color:#fff;box-shadow:0 4px 12px rgba(93,64,55,.35)}
+            .bi-add .bi-ic::before{content:none}
+            .bi-add:disabled{opacity:.4}
+            .bi-add:disabled .bi-ic{box-shadow:none}
             #login h1{font-size:1.65rem}
         }
         /* iPhone: a barra de status fica por cima do app (black-translucent). O conteúdo desce além da área
@@ -315,15 +321,16 @@
         @keyframes vemDir{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
         @keyframes vemEsq{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
         @keyframes surge{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
-        .tab:not([hidden])>*{animation:sobe .28s ease-out both}
-        .tab:not([hidden])>:nth-child(2){animation-delay:.04s}
-        .tab:not([hidden])>:nth-child(3){animation-delay:.08s}
-        .tab:not([hidden])>:nth-child(n+4){animation-delay:.12s}
+        /* Entrada de seção curta (≤ .24s) e sem esperas longas: o conteúdo aparece quase de imediato */
+        .tab:not([hidden])>*{animation:sobe .2s ease-out both}
+        .tab:not([hidden])>:nth-child(2){animation-delay:.02s}
+        .tab:not([hidden])>:nth-child(n+3){animation-delay:.04s}
         .tab.vem-dir:not([hidden])>*{animation-name:vemDir}
         .tab.vem-esq:not([hidden])>*{animation-name:vemEsq}
         .menu:not([hidden]){animation:surge .16s ease-out;transform-origin:top right}
-        .user-btn:active,.nbtn:active,.ib:active{transform:scale(.96)}
-        .ib,.lk{transition:background-color .15s,transform .15s}
+        .user-btn:active,.nbtn:active,.ib:active,.tb-btn:active,.glass:active,.lk:active{transform:scale(.96)}
+        .menu button:active{background:var(--m200)}
+        .ib,.lk,.tb-btn,.glass,.menu button{transition:background-color .15s,transform .12s}
         dialog,dialog::backdrop{transition:opacity .2s ease,transform .22s ease,overlay .22s allow-discrete,display .22s allow-discrete}
         dialog{opacity:0;transform:translateY(10px) scale(.98)}
         dialog[open]{opacity:1;transform:none}
@@ -668,7 +675,8 @@
     <div class="div"></div>
     <button class="nbtn" id="btnInstalarApp" hidden title="Instalar no celular">${ic('instalar')}<span class="tx">Instalar no celular</span></button>
 `;
-        $('#bnav').innerHTML=['renda','entradas','dividas','contas','gastos','cartoes'].map(k=>`<button class="bi" data-tab="${k}"><span class="bi-ic" aria-hidden="true">${ic(k)}</span><span>${TABS[k].nav.replace(/ fixas$/,'')}</span></button>`).join('')+`<button class="bi" id="btnMais" aria-label="Mais opções"><span class="bi-ic" aria-hidden="true">${ic('mais')}</span><span>Mais</span></button>`;
+        const bi=k=>`<button class="bi" data-tab="${k}"><span class="bi-ic" aria-hidden="true">${ic(k)}</span><span>${TABS[k].nav.replace(/ fixas$/,'')}</span></button>`;
+        $('#bnav').innerHTML=['renda','entradas','dividas'].map(bi).join('')+`<button class="bi bi-add" id="bnAdd" aria-label="Adicionar"><span class="bi-ic" aria-hidden="true">${ic('mais2')}</span></button>`+['contas','gastos','cartoes'].map(bi).join('')+`<button class="bi" id="btnMais" aria-label="Mais opções"><span class="bi-ic" aria-hidden="true">${ic('mais')}</span><span>Mais</span></button>`;
         $('#btnNovoUsuarioLogin').innerHTML=ic('mais2','ic')+' Adicionar novo usuário';
         $('#btnRestaurarLogin').innerHTML=ic('restaurar')+' Restaurar backup';
         $('#btnInstalarLogin').innerHTML=ic('instalar')+' Instalar aplicativo no celular';
@@ -678,14 +686,16 @@
         /* Cada troca de seção entra no histórico: o "voltar" do sistema (gesto de borda do Android,
            botão voltar) volta à seção anterior em vez de fechar o aplicativo */
         if(id!==currentTab){if(!voltando&&document.body.classList.contains('auth'))history.pushState({tab:id},'');previousTab=currentTab;currentTab=id}
-        $$('.tab').forEach(e=>{e.hidden=true;e.classList.remove('vem-dir','vem-esq')});$('#tab-'+id).hidden=false;
-        $$('[data-tab]').forEach(b=>{const on=b.dataset.tab===id;b.classList.toggle('ativo',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+        /* limpa o deslocamento de um gesto interrompido (ex.: o sistema tomou o toque e não mandou touchcancel) */
+        $$('.tab').forEach(e=>{e.hidden=true;e.classList.remove('vem-dir','vem-esq');e.style.transform=e.style.transition=''});$('#tab-'+id).hidden=false;
+        $$('button[data-tab]').forEach(b=>{const on=b.dataset.tab===id;b.classList.toggle('ativo',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
         const c=TABS[id];$('#tbTitulo').textContent=c.t;
         const d=new Date(),dia=`${d.toLocaleDateString('pt-BR',{weekday:'long'})}, ${d.getDate()}`,mes=`de ${d.toLocaleDateString('pt-BR',{month:'long'})}`;
         /* No celular aparece só "sábado, 12 de dezembro"; no computador também a descrição e o ano */
         $('#tbSub').innerHTML=(c.s?`<span class="tb-desc">${esc(c.s)} · </span>`:'')+`<span class="tb-dia">${esc(dia)}</span> <span class="tb-mes">${esc(mes)}</span><span class="tb-ano"> de ${d.getFullYear()}</span>`;
         document.body.dataset.tab=id;
         const add=$('#btnAdd');add.hidden=!c.add;if(c.add)add.textContent=c.add[0];
+        const bnAdd=$('#bnAdd');if(bnAdd){bnAdd.disabled=!c.add;bnAdd.setAttribute('aria-label',c.add?c.add[0].replace(/^\+\s*/,''):'Nada para adicionar nesta seção')}
         $('#ddXls').hidden=$('#ddPdf').hidden=!c.ex;
         $$('.menu [data-geral]').forEach(b=>b.hidden=!!c.solo);
         $('#btnVoltar').hidden=id==='renda';
@@ -1235,15 +1245,31 @@
     }
     const MONEY=['Valor','Limite','Disponível'];
     const nomeArq=()=>db.currentUser.replace(/[^\wÀ-ú-]+/g,'_');
+    /* Entrega o arquivo. No iPhone/iPad o download por link não funciona no app instalado (nada acontece
+       ou o arquivo abre por cima do app sem como voltar): lá usa a folha de compartilhar (Salvar em Arquivos,
+       WhatsApp...). Nos demais, e se compartilhar não for possível, baixa direto. */
+    function entregar(blob,nome){
+        const baixar=()=>{
+            const url=URL.createObjectURL(blob),a=document.createElement('a');
+            a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();
+            setTimeout(()=>URL.revokeObjectURL(url),10000);
+        };
+        const f=new File([blob],nome,{type:blob.type});
+        if(ehIOS()&&navigator.canShare?.({files:[f]}))
+            navigator.share({files:[f],title:nome}).catch(e=>{if(e.name!=='AbortError')baixar()});
+        else baixar();
+    }
     function exportar(tipo,alvo){
         const ds=datasets(),geral=alvo==='geral',chaves=geral?['renda','entradas','dividas','contas','gastos','cartoes']:[alvo];
-        if(!geral&&!ds[alvo].r.length){toast('Não há dados para exportar nesta página.');return}
+        /* Renda só tem a linha do salário: sem salário, a página está vazia */
+        const vazia=k=>k==='renda'?!db.salarios[db.currentUser]:!ds[k].r.length;
+        if(geral?chaves.every(vazia):!ds[alvo]||vazia(alvo)){toast('Não é possível exportar a página sem conteúdo',4000);return}
         const base=geral?`relatorio_geral_${nomeArq()}`:`relatorio_${alvo}_${nomeArq()}`;
         if(tipo==='xls'){
             if(!window.XLSX){toast('Biblioteca do Excel indisponível. Conecte-se à internet uma vez.');return}
             const wb=XLSX.utils.book_new();
             chaves.forEach(k=>{if(geral&&!ds[k].r.length&&k!=='renda')return;XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([ds[k].c,...ds[k].r]),ds[k].n.slice(0,31))});
-            XLSX.writeFile(wb,base+'.xlsx');
+            entregar(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),base+'.xlsx');
         }else{
             if(!window.jspdf){toast('Biblioteca de PDF indisponível. Conecte-se à internet uma vez.');return}
             const doc=new jspdf.jsPDF(),head={fillColor:[93,64,55]};
@@ -1255,7 +1281,7 @@
                 if(geral){if(idx>0){y=doc.lastAutoTable.finalY+10;if(y>250){doc.addPage();y=20}}doc.setFontSize(12);doc.text(`${idx+1}. ${ds[k].n}`,14,y);y+=4}
                 doc.autoTable({head:[ds[k].c],body:ds[k].r.length?fm(ds[k].c,ds[k].r):[['Sem registros',...Array(ds[k].c.length-1).fill('-')]],startY:y,theme:'grid',headStyles:head,styles:{fontSize:9}});
             });
-            doc.save(base+'.pdf');
+            entregar(doc.output('blob'),base+'.pdf');
         }
         log(`Exportou ${geral?'o relatório geral':'dados de '+alvo} para ${tipo==='xls'?'Excel':'PDF'}`);
     }
@@ -1317,7 +1343,8 @@
     /* ===== Eventos ===== */
     document.addEventListener('click',async e=>{
         const t=e.target;
-        const tab=t.closest('[data-tab]');if(tab){switchTab(tab.dataset.tab);return}
+        /* só botões: o <body> também tem data-tab (usado no CSS) e capturava todo toque */
+        const tab=t.closest('button[data-tab]');if(tab){switchTab(tab.dataset.tab);return}
         const us=t.closest('[data-user]');if(us){pedirSenha(us.dataset.user);return}
         const ap=t.closest('[data-apagar]');if(ap){apagarUsuario(ap.dataset.apagar);return}
         const cl=t.closest('[data-close]');if(cl){cl.closest('dialog').close();return}
@@ -1361,7 +1388,11 @@
             g=null;if(e.touches.length!==1||!ligado())return;
             const el=e.target.nodeType===1?e.target:e.target.parentElement;  /* o alvo pode vir como nó de texto */
             if(!el||el.closest('input,select,textarea,[contenteditable],.menu,#sidebar,dialog')||rolaX(el))return;
-            const t=e.touches[0];g={x:t.clientX,y:t.clientY,eixo:null,tab:$('#tab-'+currentTab)};
+            const t=e.touches[0];
+            /* No navegador (fora do app instalado) a borda é do "voltar" do sistema: se os dois gestos
+               rodassem juntos, a seção trocaria duas vezes e o iPhone travaria a tela durante a animação dele */
+            if(!instalado()&&(t.clientX<24||t.clientX>innerWidth-24))return;
+            g={x:t.clientX,y:t.clientY,eixo:null,de:currentTab,tab:$('#tab-'+currentTab)};
         },{passive:true});
         document.addEventListener('touchmove',e=>{
             if(!g)return;if(e.touches.length!==1){fim();return}
@@ -1373,12 +1404,15 @@
         document.addEventListener('touchcancel',fim,{passive:true});
         document.addEventListener('touchend',e=>{
             if(!g)return;const eixo=g.eixo,dx=e.changedTouches[0].clientX-g.x,tab=g.tab;
+            if(g.de!==currentTab){g=null;return}  /* a seção já mudou no meio do gesto (voltar do sistema): não troca de novo */
             if(eixo!=='x'||Math.abs(dx)<Math.min(50,innerWidth*.15)){fim();return}
             g=null;const alvo=vizinha(dx);
             if(!alvo){arrasta(tab,0,true);return}
             arrasta(tab,0);switchTab(alvo);$('#tab-'+alvo).classList.add(dx<0?'vem-dir':'vem-esq');
         },{passive:true});
     })();
+    /* O app mesmo leva cada seção ao topo; a restauração automática do navegador disputava com isso ao voltar */
+    if('scrollRestoration' in history)history.scrollRestoration='manual';
     addEventListener('popstate',e=>{
         if(!document.body.classList.contains('auth'))return;
         const t=e.state&&e.state.tab;switchTab(t&&TABS[t]?t:'renda',{voltando:true});
@@ -1403,7 +1437,7 @@
         $('#btnRestaurarBackup').onclick=()=>{$('#sidebar').classList.remove('aberta');$('#fileBackup').click()};
         $('#btnRestaurarLogin').onclick=()=>$('#fileBackup').click();
         $('#fileBackup').onchange=e=>{const f=e.target.files[0];e.target.value='';lerBackup(f)};
-        $('#btnAdd').onclick=()=>{const a=TABS[currentTab].add;if(a)abrir(a[1])};
+        $('#btnAdd').onclick=$('#bnAdd').onclick=()=>{const a=TABS[currentTab].add;if(a)abrir(a[1])};
         $('#btnVoltar').onclick=()=>switchTab(previousTab===currentTab?'renda':previousTab);
         $('#menuToggle').onclick=()=>$('#sidebar').classList.toggle('aberta');
         $('#btnMais').onclick=()=>$('#sidebar').classList.toggle('aberta');
